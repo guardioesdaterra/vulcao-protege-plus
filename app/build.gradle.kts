@@ -31,6 +31,9 @@ android {
     }
     lint {
         warningsAsErrors = true
+        // Alvo 34 mantido nesta versão de teste, sem publicação na loja.
+        // Só subir o alvo após validar permissões e retomada em APIs recentes.
+        disable += "OldTargetApi"
     }
 
     kotlinOptions {
