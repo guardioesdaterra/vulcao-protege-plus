@@ -56,6 +56,11 @@ def button(label, field='text'):
     raise AssertionError(f'Controle não encontrado: {label}')
 
 
+def checked(label):
+    return next((n.get('checked') for n in nodes() if n.get('class') == 'android.widget.Switch'
+                 and n.get('text', '').startswith(label)), None)
+
+
 def has_tunnel():
     return '10.0.0.2/32' in adb('shell', 'ip', '-o', 'addr', 'show')
 
@@ -107,11 +112,11 @@ snap('02b-ligado-movimento')
 find_or_scroll('Ajustes do filtro')
 button('Ajustes do filtro')
 find_or_scroll('Bloquear rastreadores')
-assert next(n for n in nodes() if n.get('text') == 'Bloquear rastreadores').get('checked') == 'true'
+wait(lambda: checked('Bloquear rastreadores') == 'true', 'Lista de rastreadores deveria iniciar ligada')
 button('Bloquear rastreadores')
-assert next(n for n in nodes() if n.get('text') == 'Bloquear rastreadores').get('checked') == 'false'
+wait(lambda: checked('Bloquear rastreadores') == 'false', 'Desligar rastreadores não mudou a opção')
 find_or_scroll('Retomar após reiniciar')
-assert next(n for n in nodes() if n.get('text') == 'Retomar após reiniciar').get('checked') == 'false'
+wait(lambda: checked('Retomar após reiniciar') == 'false', 'Retomada deveria iniciar desativada')
 assert has_tunnel()
 assert probe('google-analytics.com')[0] in (0,2)
 assert probe('ads.doubleclick.net') == (3,0)
@@ -122,6 +127,7 @@ for _ in range(3):
 button('Desligar filtro')
 wait(lambda: not has_tunnel(), 'Interface TUN permaneceu após desligar')
 wait(lambda: visible('Ligar filtro'), 'App não voltou para desligado')
+print('VPN: o Android removeu a interface TUN após desligar.', flush=True)
 adb('shell','cmd','notification','allow_listener','org.vulcao.protege/.monitor.ScamNotificationListener')
 adb('shell','am','force-stop','org.vulcao.protege')
 adb('shell','am','start','-n','org.vulcao.protege/.MainActivity')
