@@ -1,0 +1,30 @@
+# VULCÃO PROTEGE+ — rastreadores/analytics (lista inicial)
+# Bloquear pode afetar estatísticas de apps; não deve quebrar conteúdo.
+# Não incluímos domínios essenciais de login/pagamento de propósito.
+app-measurement.com
+google-analytics.com
+analytics.google.com
+ssl.google-analytics.com
+connect.facebook.net
+analytics.twitter.com
+ads-api.twitter.com
+bat.bing.com
+clarity.ms
+hotjar.com
+mixpanel.com
+segment.io
+amplitude.com
+fullstory.com
+mouseflow.com
+quantserve.com
+scorecardresearch.com
+comscore.com
+newrelic.com
+nr-data.net
+sentry.io
+bugsnag.com
+appsflyer.com
+adjust.com
+branch.io
+kochava.com
+singular.net

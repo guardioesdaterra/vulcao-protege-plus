@@ -1,0 +1,81 @@
+name: Android — APK universal
+
+# Builda um APK UNIVERSAL: sem splits por ABI/densidade/idioma, um único
+# arquivo que instala em qualquer aparelho Android 8+ (o app não tem código
+# nativo, então o mesmo APK serve para arm64, arm32 e x86_64).
+#
+# Por que assembleDebug e não assembleRelease?
+# O repositório não contém keystore (chave de assinatura nunca vai para o
+# Git). Um release sem assinatura não instala. O assembleDebug gera APK
+# assinado com a chave de debug: instalável e testável, mas NÃO é build de
+# loja. Para publicar de verdade, crie um keystore próprio, guarde-o fora do
+# repo (ex.: secrets do GitHub) e troque para assembleRelease assinado.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle.properties"
+      - "gradle/**"
+      - ".github/workflows/android.yml"
+  pull_request:
+    paths:
+      - "app/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle.properties"
+      - "gradle/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build APK universal (debug instalável)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: JDK 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Gradle (com cache)
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Build APK universal
+        run: gradle --no-daemon assembleDebug --stacktrace
+
+      - name: Renomear APK e gerar SHA-256
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk \
+             dist/vulcao-protege-plus-universal-debug.apk
+          cd dist
+          sha256sum vulcao-protege-plus-universal-debug.apk \
+            > vulcao-protege-plus-universal-debug.apk.sha256
+          ls -lh
+
+      - name: Upload do APK como artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: vulcao-protege-plus-apk-universal
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30

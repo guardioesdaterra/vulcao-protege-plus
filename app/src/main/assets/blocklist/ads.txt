@@ -1,0 +1,42 @@
+# VULCÃO PROTEGE+ — domínios de anúncios (lista inicial, auditável)
+# Um domínio por linha; subdomínios também são bloqueados.
+# Contribua com fonte. Falso positivo em banco/governo/saúde é prioridade.
+doubleclick.net
+googlesyndication.com
+googleadservices.com
+adservice.google.com
+pagead2.googlesyndication.com
+ads.google.com
+admob.com
+googleads.g.doubleclick.net
+ads.youtube.com
+amazon-adsystem.com
+adsystem.amazon.com
+criteo.com
+criteo.net
+taboola.com
+outbrain.com
+mgid.com
+revcontent.com
+adnxs.com
+adsrvr.org
+rubiconproject.com
+pubmatic.com
+openx.net
+smartadserver.com
+adform.net
+yieldmo.com
+sharethrough.com
+teads.tv
+spotxchange.com
+ads.yahoo.com
+advertising.com
+adcolony.com
+applovin.com
+unityads.unity3d.com
+vungle.com
+chartboost.com
+inmobi.com
+mopub.com
+smaato.net
+startapp.com

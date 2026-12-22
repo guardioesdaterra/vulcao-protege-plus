@@ -1,0 +1,16 @@
+# VULCÃO PROTEGE+ — domínios/padrões associados a golpes
+# Lista inicial curta e conservadora: só padrões genéricos de alto risco.
+# Domínios concretos de golpe mudam toda hora; contribua com fonte e data.
+# Linhas começando com *. são sufixos; o filtro trata subdomínios.
+# (Exemplos de TLDs muito abusados em phishing — revisar com cuidado,
+#  pois também há uso legítimo; por isso NÃO bloqueamos TLD inteiro aqui.)
+#
+# Encurtadores frequentemente abusados em golpes contra idosos.
+# Atenção: também têm uso legítimo; o alerta anti-golpe trata o contexto,
+# o DNS sozinho não deve derrubar link de família. Mantidos comentados:
+# bit.ly
+# tinyurl.com
+# cutt.ly
+#
+# Adicione abaixo domínios confirmados de golpe, um por linha, ex.:
+# premio-falso-exemplo.invalid

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VULCÃO PROTEGE+</string>
+    <string name="listener_label">VULCÃO PROTEGE+ — alerta de golpes</string>
+    <string name="vpn_channel_name">Proteção contra anúncios</string>
+    <string name="alert_channel_name">Alertas de golpe e instalação</string>
+</resources>
