@@ -23,8 +23,8 @@ else
     (cd "$probe"; echo '2e1a11866ce7146dee1456152ff64d6c8158b2c0  commandline.zip' | sha1sum -c; unzip -q commandline.zip)
     command_tools="$probe/cmdline-tools/bin"
 fi
-"$command_tools/sdkmanager" --sdk_root="$sdk" 'platform-tools' 'emulator' 'platforms;android-34' 'build-tools;34.0.0' 'system-images;android-28;default;x86' < /dev/null
-"$command_tools/avdmanager" create avd --name protege-smoke --package 'system-images;android-28;default;x86' --device pixel_2 --path "$ANDROID_AVD_HOME/protege-smoke.avd" --force
+"$command_tools/sdkmanager" --sdk_root="$sdk" 'platform-tools' 'emulator' 'platforms;android-34' 'build-tools;34.0.0' 'system-images;android-28;google_apis;x86_64' < /dev/null
+"$command_tools/avdmanager" create avd --name protege-smoke --package 'system-images;android-28;google_apis;x86_64' --device pixel_2 --path "$ANDROID_AVD_HOME/protege-smoke.avd" --force
 ls -l "$ANDROID_AVD_HOME"
 test -s "$ANDROID_AVD_HOME/protege-smoke.ini"
 "$sdk/emulator/emulator" -list-avds | grep -Fx protege-smoke
