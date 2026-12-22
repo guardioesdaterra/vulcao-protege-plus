@@ -186,7 +186,7 @@ O teste roda a mesma regra usada nas notificações. Se o Android permitir, voc�
 
     private fun requestStop() {
         RiskStore(this).restartProtectionOnBoot = false
-        stopService(Intent(this, AdBlockVpnService::class.java))
+        startService(Intent(this, AdBlockVpnService::class.java).setAction(AdBlockVpnService.ACTION_STOP))
         waitForTunnel(false)
     }
 
