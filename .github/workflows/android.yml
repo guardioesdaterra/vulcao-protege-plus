@@ -4,6 +4,9 @@ name: Android — APK universal
 # arquivo que instala em qualquer aparelho Android 8+ (o app não tem código
 # nativo, então o mesmo APK serve para arm64, arm32 e x86_64).
 #
+# Só publica versões novas da main depois de passar pelos testes.
+# A release recebe o APK testado e a soma SHA-256 como arquivos separados.
+#
 # Por que assembleDebug e não assembleRelease?
 # O repositório não contém keystore (chave de assinatura nunca vai para o
 # Git). Um release sem assinatura não instala. O assembleDebug gera APK
@@ -38,13 +41,15 @@ permissions:
 
 concurrency:
   group: android-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   build:
     name: Build APK universal (debug instalável)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      release-tag: ${{ steps.release-plan.outputs.tag }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -84,7 +89,36 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Renomear APK e gerar SHA-256
+      - name: Verificar se há uma versão nova para publicar
+        id: release-plan
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(sed -nE 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"([0-9]+\.[0-9]+\.[0-9]+)"[[:space:]]*$/v\1/p' app/build.gradle.kts)
+          [[ "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || {
+            echo 'versionName precisa estar no formato X.Y.Z.' >&2
+            exit 1
+          }
+          releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | [.tag_name, .draft, .prerelease] | @tsv')
+          if grep -Fxq "$tag"$'\tfalse\tfalse' <<< "$releases"; then
+            printf '%s já está publicada; release mantida.\n' "$tag"
+            exit 0
+          fi
+          highest=$(awk -F '\t' '$2 == "false" && $3 == "false" && $1 ~ /^v[0-9]+\.[0-9]+\.[0-9]+$/ {print $1}' <<< "$releases" | sort -V | tail -n 1)
+          if [[ -n "$highest" && "$(printf '%s\n' "$tag" "$highest" | sort -V | tail -n 1)" != "$tag" ]]; then
+            printf '%s é anterior à release %s; sem republicação.\n' "$tag" "$highest"
+            exit 0
+          fi
+          if grep -Fq "$tag"$'\t' <<< "$releases"; then
+            printf 'Já existe um rascunho ou pré-release para %s; revise-o antes de publicar.\n' "$tag" >&2
+            exit 1
+          fi
+          printf 'tag=%s\n' "$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Preparar APK e SHA-256 da release
+        if: steps.release-plan.outputs.tag != ''
         run: |
           mkdir -p dist
           cp app/build/outputs/apk/debug/app-debug.apk \
@@ -92,12 +126,51 @@ jobs:
           cd dist
           sha256sum vulcao-protege-plus-universal-debug.apk \
             > vulcao-protege-plus-universal-debug.apk.sha256
-          ls -lh
 
-      - name: Upload do APK como artefato
+      - name: Transferir APK testado para o job de publicação
+        if: steps.release-plan.outputs.tag != ''
         uses: actions/upload-artifact@v4
         with:
-          name: vulcao-protege-plus-apk-universal
+          name: apk-para-publicacao
           path: dist/
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 1
+
+  release:
+    name: Publicar tag e APK direto no GitHub Releases
+    needs: build
+    if: github.ref == 'refs/heads/main' && needs.build.outputs.release-tag != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Receber APK testado
+        uses: actions/download-artifact@v4
+        with:
+          name: apk-para-publicacao
+          path: dist
+
+      - name: Publicar a release com arquivos separados
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.build.outputs.release-tag }}
+        run: |
+          apk=vulcao-protege-plus-universal-debug.apk
+          sha256sum -c "$apk.sha256"
+          if existing=$(git ls-remote --exit-code "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" \
+              "refs/tags/$RELEASE_TAG" "refs/tags/$RELEASE_TAG^{}" ); then
+            commit=$(awk '{print $1}' <<< "$existing" | tail -n 1)
+            [[ "$commit" == "$GITHUB_SHA" ]] || {
+              printf 'A tag %s aponta para outro commit. Nenhuma alteração feita.\n' "$RELEASE_TAG" >&2
+              exit 1
+            }
+          else
+            code=$?
+            [[ "$code" == 2 ]] || exit "$code"
+          fi
+          gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Vulcão Protege+ ${RELEASE_TAG#v}" --latest --generate-notes \
+            --notes 'APK universal de teste para Android 8+. Baixe o .apk em Assets, sem conta no GitHub e sem ZIP. O .sha256 é opcional para conferência. A assinatura é de teste; se o Android não aceitar a atualização, desinstalar a versão anterior apaga as configurações e avaliações locais.' \
+            "$apk" "$apk.sha256"

@@ -127,8 +127,7 @@ pontuação se ajustam aos poucos, no próprio aparelho. Detalhes em
 
 ### Para usar (família)
 
-1. Instale o APK gerado a partir deste código (veja abaixo) ou, no futuro,
-   pela loja/F-Droid se o projeto for publicado.
+1. [Baixe o APK mais recente](https://github.com/guardioesdaterra/vulcao-protege-plus/releases/latest/download/vulcao-protege-plus-universal-debug.apk) e abra o arquivo no Android. Não precisa de login ou de extrair ZIP.
 2. Abra o app e toque em **"Ligar filtro"**; aceite a
    tela de consentimento de VPN do Android.
 3. Toque em **"Configurar alertas"** e permita o acesso a
@@ -197,7 +196,7 @@ futuro, respeitando as licenças de cada uma e medindo impacto em bateria.
 - Textos sempre em pt-BR simples, pensando em quem tem 80 anos e pouca
   visão. Fonte grande não é enfeite: é requisito.
 
-## Publicação (GitHub Pages + APK via Actions)
+## Publicação (GitHub Pages + GitHub Releases)
 
 O repositório já vem pronto para publicar, sem nenhuma dependência externa:
 
@@ -208,9 +207,11 @@ O repositório já vem pronto para publicar, sem nenhuma dependência externa:
   `site/` no GitHub Pages a cada push na `main` que toque em `site/`
   (ou manualmente em Actions → “GitHub Pages — landing” → Run workflow).
 - **[`.github/workflows/android.yml`](.github/workflows/android.yml)** —
-  builda o **APK universal** (sem splits; um arquivo para qualquer aparelho
-  Android 8+) e sobe como artefato `vulcao-protege-plus-apk-universal`
-  (APK + SHA-256, retenção de 30 dias).
+  gera e testa o **APK universal** (um arquivo para Android 8+). Quando uma
+  nova versão passa nos testes da `main`, publica uma tag `vX.Y.Z` no commit
+  testado e uma [release no GitHub](https://github.com/guardioesdaterra/vulcao-protege-plus/releases) com o `.apk` e o `.sha256` separados.
+  Builds de QA e PR não publicam. Se a versão já tiver uma release, o CI não
+  a sobrescreve.
 
 ### Passo a passo (uma vez)
 
@@ -219,8 +220,10 @@ O repositório já vem pronto para publicar, sem nenhuma dependência externa:
    “GitHub Actions”**. Sem isso o workflow do Pages falha.
 3. Envie o código para `main`. Os dois workflows aparecem na aba **Actions**.
    A URL da landing aparece no job “Publicar” e em Settings → Pages.
-4. Para baixar o APK: Actions → “Android — APK universal” → execução mais
-   recente → artefato `vulcao-protege-plus-apk-universal`.
+4. Para uma nova versão, aumente `versionName` (formato `X.Y.Z`) e
+   `versionCode` em `app/build.gradle.kts` e envie as mudanças à `main`.
+5. Para baixar o APK, use o botão do site ou a [release mais recente](https://github.com/guardioesdaterra/vulcao-protege-plus/releases/latest).
+   O link do botão acompanha a última release sem precisar republicar o site.
 
 ### Por que o APK do CI é `assembleDebug`?
 
@@ -232,9 +235,8 @@ verdade: crie um keystore próprio, guarde-o fora do repo (ex.: secrets do
 GitHub Actions), configure a assinatura do build type `release` e troque o
 comando do workflow para `./gradlew assembleRelease`.
 
-O CI também gera o Gradle Wrapper (`gradle wrapper --gradle-version 8.7`)
-antes de buildar, já que `gradlew`/`gradle-wrapper.jar` não são versionados
-de propósito — sem binário opaco num projeto de segurança.
+O CI usa Gradle 8.7 pelo `setup-gradle`. `gradlew` e `gradle-wrapper.jar`
+não estão versionados no repositório.
 
 ## Licença
 

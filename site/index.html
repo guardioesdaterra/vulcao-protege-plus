@@ -94,6 +94,7 @@
   .hero .lead{font-size:clamp(1.02rem,1.65vw,1.23rem);line-height:1.58;margin-bottom:1.65rem;max-width:33rem}
   .cta{gap:.65rem}
   .hero .btn,.install-action{display:inline-flex;align-items:center;justify-content:center;gap:.65rem;min-height:49px;border-radius:7px;font-size:.93rem;padding:.63rem 1.04rem;border-width:1px}
+  .install-links{font-size:.9rem;color:var(--muted);margin:0 0 1.25rem}
   .hero .btn-ghost{border-color:#59483c;color:#f1e5df}
   .hero .btn-ghost:hover{border-color:#ffba92}
   .hero-meta{font-size:.8rem;color:#bfb4ad;margin:1.05rem 0 0}
@@ -163,7 +164,7 @@
         <h1 id="hero-title">Menos anúncios.<br><span class="accent">Mais cuidado.</span></h1>
         <p class="lead">O Vulcão Protege+ filtra domínios de anúncios e avisa quando uma notificação tem sinais de golpe. Você escolhe o que ligar e vê o que está funcionando.</p>
         <div class="cta">
-          <a class="btn btn-primary" href="#instalar">Instalar no Android <span aria-hidden="true">↓</span></a>
+          <a class="btn btn-primary" href="https://github.com/guardioesdaterra/vulcao-protege-plus/releases/latest/download/vulcao-protege-plus-universal-debug.apk">Baixar APK para Android <span aria-hidden="true">↓</span></a>
           <a class="btn btn-ghost" href="#testar">Ver como testar</a>
         </div>
         <p class="hero-meta">Android 8 ou mais recente <span aria-hidden="true">·</span> Gratuito <span aria-hidden="true">·</span> Versão de teste</p>
@@ -316,15 +317,12 @@
   <section id="instalar" aria-labelledby="titulo-instalar">
     <div class="wrap">
       <h2 id="titulo-instalar">Como <span class="accent">instalar</span></h2>
-      <p class="sub">O GitHub Actions gera um APK universal de teste para Android
-      8 ou mais recente. Ele tem uma assinatura de depuração, não de loja.
-      Entre no GitHub para baixar o ZIP com o APK.</p>
-      <p><a class="btn btn-primary install-action" href="https://github.com/guardioesdaterra/vulcao-protege-plus/actions/workflows/android.yml">Abrir builds no GitHub</a></p>
+      <p class="sub">APK de teste para Android 8 ou mais recente. Baixe o arquivo
+      direto, sem login e sem ZIP. Ele tem assinatura de teste, não de loja.</p>
+      <p><a class="btn btn-primary install-action" href="https://github.com/guardioesdaterra/vulcao-protege-plus/releases/latest/download/vulcao-protege-plus-universal-debug.apk">Baixar APK mais recente <span aria-hidden="true">↓</span></a></p>
+      <p class="install-links"><a href="https://github.com/guardioesdaterra/vulcao-protege-plus/releases">Ver versões</a> · <a href="https://github.com/guardioesdaterra/vulcao-protege-plus/releases/latest/download/vulcao-protege-plus-universal-debug.apk.sha256">Baixar SHA-256</a></p>
       <ol class="steps">
-        <li>No repositório do projeto no GitHub, abra a aba <strong>Actions</strong>
-        e o fluxo <strong>“Android — APK universal”</strong>.</li>
-        <li>Baixe o artefato <strong>vulcao-protege-plus-apk-universal</strong>
-        (APK + soma SHA-256 para conferência).</li>
+        <li>Baixe o arquivo <strong>.apk</strong> pelo botão acima.</li>
         <li>Instale <strong>pessoalmente</strong> no celular da pessoa, abra o app e
         siga as opções de ativação. Teste antes no seu próprio celular. Se o Android
         não aceitar a atualização por diferença de assinatura, desinstalar a versão
