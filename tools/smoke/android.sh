@@ -55,4 +55,8 @@ adb install -r "$apk"
     "$tool/apksigner" sign --ks probe.p12 --ks-pass pass:android --out probe.apk aligned.apk
     adb install -r probe.apk
 )
-python3 "$src/android.py" "$dist"
+if ! python3 "$src/android.py" "$dist"; then
+    adb exec-out screencap -p > "$dist/falha.png" || true
+    adb logcat -d -s AndroidRuntime > "$dist/android-crash.log" || true
+    exit 1
+fi

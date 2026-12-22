@@ -14,10 +14,17 @@ def adb(*args):
 
 
 def nodes():
-    adb('shell', 'uiautomator', 'dump', '/sdcard/protege-ui.xml')
-    xml = adb('shell', 'cat', '/sdcard/protege-ui.xml')
-    (out / 'last-screen.xml').write_text(xml)
-    return list(ET.fromstring(xml).iter('node'))
+    # Evita ler o XML anterior quando a tela troca durante o snapshot.
+    path = '/sdcard/protege-ui.xml'
+    for _ in range(3):
+        adb('shell', 'rm', '-f', path)
+        status = adb('shell', 'uiautomator', 'dump', path)
+        if 'UI hierchary dumped' in status or 'UI hierarchy dumped' in status:
+            xml = adb('shell', 'cat', path)
+            (out / 'last-screen.xml').write_text(xml)
+            return list(ET.fromstring(xml).iter('node'))
+        time.sleep(.4)
+    return []
 
 
 def visible(needle):
@@ -81,7 +88,7 @@ assert not has_tunnel()
 snap('01-desligado')
 button('Ligar filtro')
 wait(lambda: any('android:id/button1' == n.get('resource-id') for n in nodes()), 'Pedido de VPN do Android')
-adb('shell', 'input', 'keyevent', '4')
+button('android:id/button2', 'resource-id')
 wait(lambda: visible('Proteções desligadas'), 'Cancelar consentimento deixou o filtro desligado')
 assert not has_tunnel()
 button('Ligar filtro')
