@@ -2,17 +2,12 @@ package org.vulcao.protege.vpn
 
 import android.content.Context
 
-/**
- * Listas de domínios bloqueados (anúncios, rastreadores, golpes),
- * carregadas dos assets. Um domínio bloqueado também bloqueia subdomínios:
- * bloquear "doubleclick.net" bloqueia "ads.doubleclick.net".
- */
-class DnsFilter(private val blocked: Set<String>) {
-
-    fun isBlocked(domain: String): Boolean {
+/** As listas cobrem o domínio informado e seus subdomínios. */
+class DnsFilter(private val ads: Set<String>, private val trackers: Set<String>) {
+    fun isBlocked(domain: String, blockTrackers: Boolean): Boolean {
         var candidate = domain.lowercase().trimEnd('.')
         while (candidate.isNotEmpty()) {
-            if (candidate in blocked) return true
+            if (candidate in ads || (blockTrackers && candidate in trackers)) return true
             val dot = candidate.indexOf('.')
             if (dot < 0) break
             candidate = candidate.substring(dot + 1)
@@ -20,65 +15,56 @@ class DnsFilter(private val blocked: Set<String>) {
         return false
     }
 
-    val size: Int get() = blocked.size
+    fun size(blockTrackers: Boolean): Int = if (blockTrackers) (ads union trackers).size else ads.size
 
     companion object {
-        private val FILES = listOf(
-            "blocklist/ads.txt",
-            "blocklist/trackers.txt",
-            "blocklist/scam.txt",
+        fun load(context: Context): DnsFilter = DnsFilter(
+            loadList(context, "blocklist/ads.txt"),
+            loadList(context, "blocklist/trackers.txt"),
         )
 
-        fun load(context: Context): DnsFilter {
-            val domains = mutableSetOf<String>()
-            for (file in FILES) {
-                runCatching {
-                    context.assets.open(file).bufferedReader().useLines { lines ->
-                        lines.map { it.trim().lowercase() }
-                            .filter { it.isNotEmpty() && !it.startsWith("#") }
-                            .forEach { domains += it.removePrefix("*.") }
-                    }
-                }
+        private fun loadList(context: Context, path: String): Set<String> =
+            context.assets.open(path).bufferedReader().useLines { lines ->
+                lines.map { it.substringBefore('#').trim().lowercase().removePrefix("*.").trimEnd('.') }
+                    .filter { it.isNotEmpty() }.toSet()
             }
-            return DnsFilter(domains)
-        }
     }
 }
 
-/** Utilidades mínimas de pacote DNS (UDP/IPv4), sem bibliotecas externas. */
+/** Leitura de consultas DNS simples e montagem de respostas locais. */
 object DnsPacket {
+    data class Question(val name: String, internal val end: Int)
 
-    /** Extrai o nome consultado (QNAME) de uma consulta DNS, ou null. */
-    fun queryName(dns: ByteArray, length: Int): String? {
-        if (length < 13) return null
-        val qdCount = ((dns[4].toInt() and 0xFF) shl 8) or (dns[5].toInt() and 0xFF)
-        if (qdCount < 1) return null
+    fun question(dns: ByteArray): Question? {
+        if (dns.size < 17) return null
+        if ((dns[2].toInt() and 0xF8) != 0 || dns[4].toInt() != 0 || dns[5].toInt() != 1) return null
         val labels = mutableListOf<String>()
         var pos = 12
-        while (pos < length) {
-            val len = dns[pos].toInt() and 0xFF
-            if (len == 0) break
-            if (len and 0xC0 != 0) return null // ponteiro de compressão: não esperado em consulta
-            pos++
-            if (pos + len > length) return null
+        while (pos < dns.size) {
+            val len = dns[pos++].toInt() and 0xFF
+            if (len == 0) {
+                if (pos + 4 > dns.size || pos - 12 > 255) return null
+                return Question(labels.joinToString("."), pos + 4)
+            }
+            if (len > 63 || pos + len > dns.size || pos + len - 12 >= 255) return null
             labels += String(dns, pos, len, Charsets.US_ASCII)
             pos += len
         }
-        return labels.joinToString(".").ifEmpty { null }
+        return null
     }
 
-    /**
-     * Monta resposta NXDOMAIN ("esse endereço não existe") para a consulta,
-     * copiando ID e pergunta. É assim que o anúncio some sem travar o app:
-     * ele entende que o domínio não existe e segue a vida.
-     */
-    fun nxDomainResponse(query: ByteArray, length: Int): ByteArray {
-        val response = query.copyOf(length)
-        // Flags: resposta, recursão disponível, NXDOMAIN (rcode=3)
-        response[2] = 0x81.toByte()
-        response[3] = 0x83.toByte()
-        // ANCOUNT/NSCOUNT/ARCOUNT = 0
-        for (i in 6..11) response[i] = 0
-        return response
-    }
+    fun isReplyTo(query: ByteArray, reply: ByteArray): Boolean =
+        query.size >= 2 && reply.size >= 12 && query[0] == reply[0] && query[1] == reply[1] &&
+            (reply[2].toInt() and 0x80) != 0
+
+    /** Envia a pergunta original sem carregar registros extras da consulta (como EDNS). */
+    fun localResponse(query: ByteArray, question: Question, rcode: Int): ByteArray =
+        query.copyOf(question.end).apply {
+            this[2] = (0x80 or (query[2].toInt() and 1)).toByte()
+            this[3] = (0x80 or rcode).toByte()
+            fill(0, 6, 12)
+        }
+
+    const val NXDOMAIN = 3
+    const val SERVFAIL = 2
 }

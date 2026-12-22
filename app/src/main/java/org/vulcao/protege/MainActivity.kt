@@ -22,6 +22,7 @@ import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import org.vulcao.protege.monitor.Alerts
@@ -30,6 +31,8 @@ import org.vulcao.protege.monitor.ScamNotificationListener
 import org.vulcao.protege.risk.RiskStore
 import org.vulcao.protege.vpn.AdBlockVpnService
 import org.vulcao.protege.vpn.DnsFilter
+import org.vulcao.protege.vpn.DnsPreferences
+import java.text.NumberFormat
 import kotlin.math.roundToInt
 
 class MainActivity : Activity() {
@@ -39,6 +42,10 @@ class MainActivity : Activity() {
     private lateinit var summary: TextView
     private lateinit var vpnState: TextView
     private lateinit var vpnButton: Button
+    private lateinit var dnsCounts: TextView
+    private val dnsPrefs by lazy { DnsPreferences(this) }
+    private val number = NumberFormat.getIntegerInstance()
+    private var renderedCounts: AdBlockVpnService.Counts? = null
     private lateinit var alertState: TextView
     private lateinit var alertButton: Button
     private lateinit var riskState: TextView
@@ -79,6 +86,9 @@ class MainActivity : Activity() {
             if (AdBlockVpnService.isTunnelActive) requestStop() else requestStart()
         }
         dns.addView(vpnButton, space(10))
+        dnsCounts = label("", 15f, MUTED)
+        dns.addView(dnsCounts, space(9))
+        dns.addView(dnsSettings(), space(10))
         root.addView(dns, space(14))
 
         root.addView(rule(), space(15, 1))
@@ -108,14 +118,14 @@ class MainActivity : Activity() {
         root.addView(disclosure("01  Simular um aviso de golpe", """Exemplo fictício: “Seu celular está com vírus. Clique aqui imediatamente.”
 
 O teste roda a mesma regra usada nas notificações. Se o Android permitir, você também verá um aviso marcado “TESTE”. Isso não testa se o app recebe notificações de outros apps.""", "Rodar simulação", ::simulateAlert), space(11))
-        root.addView(disclosure("02  Conferir o filtro de anúncios", """1. Toque em “Testar a lista DNS”. O teste compara um domínio de anúncio cadastrado e um domínio de exemplo. Não abre sites nem envia consultas.
+        root.addView(disclosure("02  Conferir o filtro de anúncios", """1. Toque em “Testar a lista DNS”. O teste confere o bloqueio de um anúncio, a opção de rastreadores e um domínio permitido. Não abre sites, não envia consultas e não soma bloqueios.
 
 2. Para conferir o túnel, ligue o filtro e veja “Ligado” aqui e a VPN do Vulcão nas configurações do Android. Depois desligue: o estado deve voltar a “Desligado”. Isso não mede quantos anúncios somem.""", "Testar a lista DNS", ::testDns), space(8))
         root.addView(disclosure("03  Entender um aviso real", """Se aparecer um aviso de golpe, não toque na mensagem suspeita. Abra o app oficial por conta própria ou fale com alguém de confiança. Um aviso é um sinal para verificar, não prova de golpe. A ausência de aviso não prova que uma mensagem é segura."""), space(8))
 
         root.addView(sectionTitle("O que fica de fora"), space(28))
-        root.addView(label("Não é antivírus. Não bloqueia todo anúncio, inclusive quando ele vem do mesmo domínio que o conteúdo. Apps com DNS criptografado próprio podem ignorar o filtro. O Android usa uma VPN por vez.", 16f, MUTED), space(7))
-        root.addView(disclosure("Privacidade", """O app não tem conta ou métricas. O texto das notificações é analisado no celular e não é salvo nem enviado. As consultas DNS permitidas seguem, sem criptografia, para o resolvedor público da Cloudflare (1.1.1.1)."""), space(15))
+        root.addView(label("Não é antivírus. Não bloqueia todo anúncio, inclusive quando ele vem do mesmo domínio que o conteúdo. Apps com DNS criptografado próprio podem ignorar o filtro. A lista DNS não é uma lista atualizada de sites de golpe. O Android usa uma VPN por vez.", 16f, MUTED), space(7))
+        root.addView(disclosure("Privacidade", """O app não tem conta nem coleta de métricas. O filtro conta consultas nesta sessão, sem registrar os domínios consultados. O texto das notificações é analisado no celular e não é salvo nem enviado. As consultas DNS permitidas seguem, sem criptografia, para o resolvedor público da Cloudflare (1.1.1.1)."""), space(15))
         setContentView(ScrollView(this).apply {
             id = SCROLL_ID
             setBackgroundColor(Color.BLACK)
@@ -179,15 +189,15 @@ O teste roda a mesma regra usada nas notificações. Se o Android permitir, voc�
     private fun startVpn() {
         runCatching {
             startForegroundService(Intent(this, AdBlockVpnService::class.java))
-            RiskStore(this).restartProtectionOnBoot = true
             waitForTunnel(true)
         }.onFailure { toast("Não foi possível ligar a VPN.") }
     }
 
     private fun requestStop() {
-        RiskStore(this).restartProtectionOnBoot = false
-        startService(Intent(this, AdBlockVpnService::class.java).setAction(AdBlockVpnService.ACTION_STOP))
-        waitForTunnel(false)
+        runCatching {
+            startService(Intent(this, AdBlockVpnService::class.java).setAction(AdBlockVpnService.ACTION_STOP))
+            waitForTunnel(false)
+        }.onFailure { toast("Não foi possível desligar o filtro.") }
     }
 
     private fun waitForTunnel(expected: Boolean) {
@@ -197,7 +207,9 @@ O teste roda a mesma regra usada nas notificações. Se o Android permitir, voc�
     }
 
     private fun refreshStatus() {
-        val dnsOn = AdBlockVpnService.isTunnelActive
+        val counts = AdBlockVpnService.counts()
+        val dnsOn = counts != null
+        refreshDnsCounts(counts)
         if (pendingVpn == dnsOn) pendingVpn = null
         if (pendingVpn != null && android.os.SystemClock.elapsedRealtime() >= until) {
             toast(if (pendingVpn == true) "O filtro não ligou. Verifique se há outra VPN ativa." else "O filtro ainda está ativo.")
@@ -214,7 +226,7 @@ O teste roda a mesma regra usada nas notificações. Se o Android permitir, voc�
         val snapshot = listOf(dnsOn, access, post, connected, pendingVpn ?: "idle", risk ?: "none")
         if (snapshot == lastUiState) return
         lastUiState = snapshot
-        volcano.show(active > 0)
+        volcano.show(dnsOn)
         headline.text = when (active) { 2 -> "Proteções ligadas"; 1 -> "Proteção parcial"; else -> "Proteções desligadas" }
         headline.setTextColor(if (active > 0) ORANGE else WHITE)
         summary.text = when (active) {
@@ -257,10 +269,43 @@ O teste roda a mesma regra usada nas notificações. Se o Android permitir, voc�
         return if (sent) "A regra marcou alto risco. Confira o aviso TESTE nas notificações." else "A regra marcou alto risco, mas o aviso de teste não pôde ser enviado."
     }
 
+    private fun refreshDnsCounts(counts: AdBlockVpnService.Counts?) {
+        if (counts == renderedCounts && dnsCounts.text.isNotEmpty()) return
+        renderedCounts = counts
+        dnsCounts.text = if (counts == null) "Os contadores aparecem quando o filtro está ligado." else buildString {
+            append("Consultas nesta sessão")
+            append("\n${number.format(counts.blocked)} bloqueadas · ${number.format(counts.answered)} respondidas")
+            append("\n${number.format(counts.failed)} falhas de DNS")
+        }
+    }
+
+    private fun dnsSettings(): View {
+        val content = column().apply {
+            addView(option("Bloquear rastreadores", dnsPrefs.blockTrackers) { dnsPrefs.blockTrackers = it }, space(10))
+            addView(label("Desative se um app falhar. Esta opção não desliga a lista de anúncios.", 15f, MUTED), space(2))
+            addView(option("Retomar após reiniciar", dnsPrefs.restartOnBoot) { dnsPrefs.restartOnBoot = it }, space(10))
+            addView(label("Só retoma se o filtro estava ligado e o Android ainda permitir a VPN.", 15f, MUTED), space(2))
+            addView(label("As contagens zeram a cada nova sessão. Uma consulta bloqueada não equivale a um anúncio removido. O app não guarda os endereços consultados.", 15f, MUTED), space(10))
+        }
+        return expandable("Ajustes do filtro", content)
+    }
+
+    @Suppress("UseSwitchCompatOrMaterialCode")
+    private fun option(title: String, checked: Boolean, changed: (Boolean) -> Unit) = Switch(this).apply {
+        text = title
+        textSize = 16f
+        setTextColor(WHITE)
+        minHeight = dp(48)
+        isChecked = checked
+        setOnCheckedChangeListener { _, value -> changed(value) }
+    }
+
     private fun testDns(): String {
-        val filter = DnsFilter.load(this)
-        return if (filter.isBlocked("ads.doubleclick.net") && !filter.isBlocked("example.org"))
-            "Lista OK: domínio de anúncio bloqueado e domínio de exemplo permitido. Nenhuma consulta foi enviada."
+        val filter = runCatching { DnsFilter.load(this) }.getOrNull() ?: return "Não foi possível abrir as listas no aparelho."
+        val ok = filter.isBlocked("ads.doubleclick.net", false) &&
+            filter.isBlocked("google-analytics.com", true) && !filter.isBlocked("google-analytics.com", false) &&
+            !filter.isBlocked("example.org", true)
+        return if (ok) "Listas OK: anúncios, rastreadores e domínio permitido. Regras no perfil atual: ${filter.size(dnsPrefs.blockTrackers)}. Nenhuma consulta foi enviada."
         else "A lista não retornou o resultado esperado. Isso não confirma o funcionamento da VPN."
     }
 
@@ -270,7 +315,7 @@ O teste roda a mesma regra usada nas notificações. Se o Android permitir, voc�
         scroll.smoothScrollTo(0, anchor.top - dp(12))
     }
 
-    private fun disclosure(title: String, description: String, testLabel: String? = null, test: (() -> String)? = null): View = column().apply {
+    private fun disclosure(title: String, description: String, testLabel: String? = null, test: (() -> String)? = null): View {
         val content = column().apply {
             visibility = View.GONE
             addView(label(description, 16f, MUTED), space(10))
@@ -283,6 +328,11 @@ O teste roda a mesma regra usada nas notificações. Se o Android permitir, voc�
                 addView(result, space(8))
             }
         }
+        return expandable(title, content)
+    }
+
+    private fun expandable(title: String, content: View): View = column().apply {
+        content.visibility = View.GONE
         val toggle = action(getString(R.string.guide_toggle, title, "+"), quiet = true) {}
         toggle.setOnClickListener {
             val expand = content.visibility != View.VISIBLE

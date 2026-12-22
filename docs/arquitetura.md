@@ -1,8 +1,8 @@
 # Arquitetura do VULCÃO PROTEGE+
 
 Visão técnica curta para quem for auditar ou contribuir. Princípios:
-**tudo no aparelho, zero dependência externa, fonte grande, honestidade
-sobre limites.**
+**filtragem no aparelho, sem dependências externas no APK, fonte grande e
+limites claros. O DNS permitido é encaminhado ao resolvedor configurado.**
 
 ## Peças
 
@@ -31,7 +31,7 @@ sobre limites.**
   DNS fictício `10.0.0.1` e **rota só para `10.0.0.1/32`**: apenas as
   consultas DNS entram no túnel; o restante do tráfego segue o caminho
   normal (menos bateria, menos quebra, nada de servidor remoto).
-- Pacotes IPv4/UDP porta 53 são analisados; `DnsPacket.queryName` extrai o
+- Pacotes IPv4/UDP porta 53 são analisados; `DnsPacket.question` extrai o
   QNAME; `DnsFilter` compara com as listas em `assets/blocklist/`
   (sufixo: bloquear `doubleclick.net` cobre `ads.doubleclick.net`).
 - Bloqueado → resposta NXDOMAIN montada localmente.
@@ -40,9 +40,19 @@ sobre limites.**
   (`UPSTREAM_DNS`, padrão 1.1.1.1) e a resposta é reembrulhada em
   IPv4/UDP com checksum de cabeçalho IP recalculado (checksum UDP 0,
   válido em IPv4).
-- Cada consulta roda em thread própria para uma lenta não travar as outras.
-- Limites conhecidos: IPv6 e DNS-over-TCP não tratados nesta versão;
-  DoH de apps/navegadores escapa; uma VPN por vez no Android.
+- Bloqueios são respondidos no leitor do túnel. Consultas encaminhadas têm
+  até quatro workers, fila de oito e prazo de 2,5 s para esperar na fila e para
+  a resposta do resolvedor. Se falhar, o app tenta devolver SERVFAIL.
+- A lista de anúncios fica ativa enquanto o filtro está ativo. A lista de
+  rastreadores pode ser desligada sem reiniciar o túnel. Não há lista de sites de golpe.
+- Os contadores mostram bloqueios locais, respostas normais do resolvedor
+  (incluindo NXDOMAIN legítimo) e falhas. Só em memória, por sessão, sem registrar
+  os domínios consultados.
+- Retomar após reiniciar é uma escolha explícita, desligada por padrão. Só
+  retoma se o filtro estava ligado e o consentimento do Android continuar válido.
+- Limites conhecidos: o tráfego IPv6 não passa pelo filtro; DNS por TCP
+  não é tratado; DNS próprio de apps pode escapar. Uma VPN por vez no Android.
+  A rede pode falhar mesmo com o túnel aberto se não alcançar o resolvedor.
 
 ## 2. Monitor de notificações (`monitor/ScamNotificationListener.kt`)
 
@@ -102,7 +112,7 @@ auditável — coerente com a proposta.
 
 ## Segurança e privacidade do próprio app
 
-- `allowBackup=false`; sem analytics; sem rede própria além do
+- `allowBackup=false` e exclusões para backup e transferência em Android 12+; sem analytics; sem rede própria além do
   encaminhamento DNS ao resolvedor configurado.
 - Permissões mínimas (ver README); sem acessibilidade, SMS, contatos,
   localização ou `QUERY_ALL_PACKAGES`.

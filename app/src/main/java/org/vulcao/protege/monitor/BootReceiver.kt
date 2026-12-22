@@ -4,7 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.net.VpnService
-import org.vulcao.protege.risk.RiskStore
+import org.vulcao.protege.vpn.DnsPreferences
 import org.vulcao.protege.vpn.AdBlockVpnService
 
 /**
@@ -14,8 +14,9 @@ import org.vulcao.protege.vpn.AdBlockVpnService
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
-        if (!RiskStore(context).restartProtectionOnBoot) return
+        val preferences = DnsPreferences(context)
+        if (!preferences.restartOnBoot || !preferences.resumeAfterReboot) return
         if (VpnService.prepare(context) != null) return // sem consentimento: não força
-        context.startService(Intent(context, AdBlockVpnService::class.java))
+        runCatching { context.startForegroundService(Intent(context, AdBlockVpnService::class.java)) }
     }
 }

@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.vulcao.probe">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="28" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application android:label="DNS smoke probe" />
+    <instrumentation android:name=".DnsProbe" android:targetPackage="org.vulcao.probe" />
+</manifest>

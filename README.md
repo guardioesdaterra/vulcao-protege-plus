@@ -28,11 +28,15 @@ VPN. O VULCÃO PROTEGE+ cria uma **VPN local, dentro do próprio celular**:
 - as consultas DNS (a "agenda de endereços" da internet) são comparadas com
   listas de domínios conhecidos de anúncios e rastreadores
   (`app/src/main/assets/blocklist/`);
-- domínio de anúncio → resposta bloqueada (NXDOMAIN);
+- domínio da lista ativa → resposta bloqueada (NXDOMAIN);
 - domínio normal → consulta encaminhada para um resolvedor público
   (por padrão, 1.1.1.1 da Cloudflare; configurável no código);
 - funciona para navegadores e para muitos aplicativos que carregam anúncios
-  de domínios separados do conteúdo.
+  de domínios separados do conteúdo e usam o DNS do sistema;
+- em **Ajustes do filtro**, você pode desligar só a lista de rastreadores ou
+  escolher retomar após reiniciar se o filtro estava ligado;
+- o painel conta consultas bloqueadas, respondidas e com falha por sessão.
+  Isso não conta anúncios removidos nem guarda os domínios consultados.
 
 ### 2. Monitor de instalação de aplicativos
 
@@ -64,7 +68,7 @@ original (o Android e o bom senso mandam não esconder evidência).
 
 ### 4. Pontuação de risco adaptativa
 
-Cada aplicativo recebe uma nota de risco de 0 a 100 combinando sinais:
+Quando há sinais disponíveis, o monitor pode calcular uma nota de risco de 0 a 100:
 anúncios/notificações em excesso, notificações suspeitas, permissões
 perigosas e origem da instalação. O usuário (ou um familiar) pode responder
 **"Este app é confiável"** ou **"Este app é suspeito"**, e os pesos da
@@ -78,14 +82,14 @@ pontuação se ajustam aos poucos, no próprio aparelho. Detalhes em
   (ex.: vídeos do YouTube, anúncios dentro de redes sociais) não podem ser
   separados por DNS.
 - **DNS criptografado escapa.** Apps/navegadores usando DNS-over-HTTPS
-  (DoH) próprio podem ignorar o filtro. Desativar o "DNS seguro" do Chrome
-  ou apontá-lo para o sistema melhora o bloqueio, mas reduz a proteção
-  do DNS. Não recomendamos desativá-lo só para ampliar o filtro.
+  (DoH) próprio podem ignorar o filtro. Não desligue o DNS seguro apenas para
+  ampliar a filtragem. Tráfego IPv6 não passa pelo filtro e DNS por TCP ainda
+  não é tratado.
 - **Uma VPN por vez.** O Android permite só uma VPN ativa. Se a pessoa usa
   outra VPN (trabalho, banco), terá de escolher.
-- **Bateria e rede:** a VPN local consome um pouco de bateria e, se o filtro
-  cair, a internet pode falhar até reativar. O código tenta reconectar e
-  nunca deixar o aparelho sem rede silenciosamente.
+- **Bateria e rede:** a VPN local usa recursos do aparelho. A internet pode
+  falhar mesmo com o túnel ligado se a rede não alcançar o resolvedor DNS.
+  Confira o contador de falhas ou desligue o filtro para comparar.
 - **Notificações:** sem a permissão de acesso a notificações, o monitor
   anti-golpe não funciona. Essa permissão é sensível: só ative em apps em
   que você confia — por isso o código é aberto e auditável.
@@ -125,9 +129,9 @@ pontuação se ajustam aos poucos, no próprio aparelho. Detalhes em
 
 1. Instale o APK gerado a partir deste código (veja abaixo) ou, no futuro,
    pela loja/F-Droid se o projeto for publicado.
-2. Abra o app e toque em **"Ativar proteção contra anúncios"**; aceite a
+2. Abra o app e toque em **"Ligar filtro"**; aceite a
    tela de consentimento de VPN do Android.
-3. Toque em **"Ativar alerta de golpes"** e permita o acesso a
+3. Toque em **"Configurar alertas"** e permita o acesso a
    notificações do VULCÃO PROTEGE+ nas configurações.
 4. Pronto. Deixe o ícone na tela inicial e combine com a pessoa: **alerta
    vermelho = não clicar, chamar um familiar.**
@@ -144,7 +148,7 @@ Pré-requisitos: Android Studio (recomendado) ou JDK 17 + Android SDK 34.
 git clone <este-repositório>
 cd vulcao-protege-plus
 # Abra no Android Studio e rode no aparelho, ou:
-./gradlew assembleDebug   # requer o wrapper gerado pelo Android Studio
+gradle testDebugUnitTest lintDebug assembleDebug   # Gradle 8.7
 ```
 
 Este repositório traz a estrutura Gradle mínima
@@ -155,24 +159,26 @@ na primeira abertura (ou com `gradle wrapper` se você tiver o Gradle
 instalado) — assim não versionamos binário opaco num projeto de segurança.
 
 Versões: Android Gradle Plugin 8.5.2, Kotlin 1.9.24, `compileSdk 34`,
-`minSdk 26` (Android 8+), `targetSdk 34`. **Nenhuma dependência paga** e,
-na verdade, nenhuma dependência externa além da biblioteca padrão do
-Kotlin e do próprio Android — menos superfície de ataque e de rastreio.
+`minSdk 26` (Android 8+), `targetSdk 34`. O APK só usa o Android e a
+biblioteca padrão do Kotlin. JUnit é usado apenas nos testes de código.
 
 ## Listas de bloqueio
 
 Em `app/src/main/assets/blocklist/`:
 
 - `ads.txt` — domínios de redes de anúncios;
-- `trackers.txt` — rastreadores/analytics comuns;
-- `scam.txt` — domínios/padrões associados a golpes (lista inicial curta;
-  contribuição bem-vinda, sempre com fonte).
+- `trackers.txt` — rastreadores comuns, com opção de desativar a lista.
+
+Os alertas de golpe usam regras de texto; o DNS não inclui lista de sites de golpe.
 
 São listas iniciais, pequenas e auditáveis de propósito. O projeto pode
 importar listas públicas maiores (ex.: StevenBlack/hosts, EasyList) no
 futuro, respeitando as licenças de cada uma e medindo impacto em bateria.
 
 ## Documentação
+
+- [`docs/pesquisa-dns.md`](docs/pesquisa-dns.md) — comparação de projetos e escolhas do v0.3.0.
+- [`docs/teste-interface.md`](docs/teste-interface.md) — roteiro de teste seguro no aparelho.
 
 - [`docs/ameacas.md`](docs/ameacas.md) — golpes comuns contra idosos,
   notificações do Chrome, apps cheios de anúncios, sideload e o que fazer.

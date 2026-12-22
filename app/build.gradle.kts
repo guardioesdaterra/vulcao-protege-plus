@@ -11,8 +11,8 @@ android {
         applicationId = "org.vulcao.protege"
         minSdk = 26          // Android 8.0+ (aparelhos simples/idosos incluídos)
         targetSdk = 34
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
     }
 
     buildTypes {
@@ -35,6 +35,6 @@ android {
 }
 
 dependencies {
-    // Nenhuma dependência externa: só Android + biblioteca padrão do Kotlin.
-    // Menos rastreadores, menos superfície de ataque, build auditável.
+    // Dependência apenas dos testes JVM, não entra no APK.
+    testImplementation("junit:junit:4.13.2")
 }

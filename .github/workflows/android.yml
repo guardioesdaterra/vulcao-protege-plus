@@ -13,13 +13,14 @@ name: Android — APK universal
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'qa/protege-*']
     paths:
       - "app/**"
       - "build.gradle.kts"
       - "settings.gradle.kts"
       - "gradle.properties"
       - "gradle/**"
+      - "tools/smoke/**"
       - ".github/workflows/android.yml"
   pull_request:
     paths:
@@ -28,6 +29,7 @@ on:
       - "settings.gradle.kts"
       - "gradle.properties"
       - "gradle/**"
+      - "tools/smoke/**"
       - ".github/workflows/android.yml"
   workflow_dispatch:
 
@@ -42,6 +44,7 @@ jobs:
   build:
     name: Build APK universal (debug instalável)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -59,8 +62,27 @@ jobs:
         with:
           gradle-version: "8.7"
 
-      - name: Build APK universal
-        run: gradle --no-daemon assembleDebug --stacktrace
+      - name: Testar, verificar lint e gerar APK universal
+        run: gradle --no-daemon testDebugUnitTest lintDebug assembleDebug --stacktrace
+
+      - name: Habilitar emulação Android acelerada
+        run: |
+          test -c /dev/kvm
+          sudo setfacl -m u:"$(id -un)":rw /dev/kvm
+
+      - name: Testar o APK em um emulador Android 9
+        run: |
+          mkdir -p smoke-result
+          bash tools/smoke/android.sh smoke-result app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Salvar evidências do teste Android
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vulcao-protege-plus-teste-android
+          path: smoke-result/
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Renomear APK e gerar SHA-256
         run: |

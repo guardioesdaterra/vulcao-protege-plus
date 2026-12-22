@@ -61,9 +61,4 @@ class RiskStore(context: Context) {
     )
 
     fun lastPackage(): String? = prefs.getString("ultimo_pacote", null)
-
-    /** Liga/desliga retomar a VPN após reiniciar (escolha do usuário). */
-    var restartProtectionOnBoot: Boolean
-        get() = prefs.getBoolean("retomar_no_boot", false)
-        set(value) = prefs.edit().putBoolean("retomar_no_boot", value).apply()
 }

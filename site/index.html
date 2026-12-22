@@ -200,8 +200,8 @@
           <div class="icon" aria-hidden="true">🛡️</div>
           <h3>Filtro de anúncios por DNS</h3>
           <p>Uma VPN <em>local</em>, dentro do aparelho, filtra as consultas DNS:
-          domínio de anúncio ou rastreador é bloqueado; o resto passa normalmente.
-          Vale para navegadores e para muitos apps. As consultas DNS permitidas vão,
+          domínios das listas são bloqueados. Você pode desativar a lista de
+          rastreadores sem desligar a de anúncios. As consultas DNS permitidas vão,
           sem criptografia, ao resolvedor público da Cloudflare (1.1.1.1).</p>
         </article>
         <article class="card">
@@ -222,9 +222,9 @@
         <article class="card">
           <div class="icon" aria-hidden="true">📈</div>
           <h3>Risco que aprende com o uso</h3>
-          <p>Cada app recebe uma nota de risco de 0 a 100. Ao marcar “confiável” ou
-          “suspeito”, os pesos da pontuação se ajustam aos poucos, só no aparelho,
-          para errar cada vez menos com a rotina daquela pessoa.</p>
+          <p>Quando o Android disponibiliza sinais, o app pode exibir uma nota de risco
+          de 0 a 100. Marcar “confiável” ou “suspeito” ajusta a pontuação aos
+          poucos, só no aparelho. A nota não confirma que um app é seguro.</p>
         </article>
       </div>
     </div>
@@ -259,7 +259,8 @@
       <p>Abra <strong>Teste você mesmo</strong> no app. Os exemplos não exigem links, dados pessoais ou pagamentos.</p>
       <div class="guide-row">
         <article><h3>01 · Simule um aviso</h3><p>Rode o exemplo fictício de “celular com vírus”. Veja se a regra reconhece o risco e, se os avisos estiverem permitidos, procure o aviso <strong>TESTE</strong>. Isso não confirma a leitura de outros apps.</p></article>
-        <article><h3>02 · Confira o filtro</h3><p>Teste a lista DNS sem abrir sites. Depois ligue e desligue o filtro, comparando o estado no app com a VPN nas configurações do Android. Esses testes não medem quantos anúncios somem.</p></article>
+        <article><h3>02 · Confira o filtro</h3><p>Teste a lista DNS sem abrir sites. Depois ligue e desligue o filtro, comparando o estado no app com a VPN nas configurações do Android. Com o filtro ligado, o app conta consultas bloqueadas, respondidas e com falha.
+        Uma consulta bloqueada não é a mesma coisa que um anúncio removido.</p></article>
       </div>
     </div>
   </section>
@@ -275,6 +276,7 @@
         separa por DNS.</li>
         <li><strong>DNS criptografado escapa.</strong> Apps e navegadores com
         DNS-over-HTTPS próprio podem ignorar o filtro.</li>
+        <li><strong>Não é uma lista atualizada de sites de golpe.</strong> Os avisos de golpe usam regras de texto nas notificações. O filtro DNS usa listas de anúncios e rastreadores.</li>
         <li><strong>Uma VPN por vez.</strong> O Android só permite uma VPN ativa;
         quem usa VPN de trabalho ou de banco terá de escolher.</li>
         <li><strong>Não é antivírus.</strong> Não analisa arquivos nem remove malware.
@@ -297,14 +299,15 @@
           <p>Sem contas, coleta de métricas ou rastreadores do app. Com a permissão
           do Android, o app lê o título e o texto das notificações na memória, sem
           gravar ou enviar esse conteúdo. Contadores de risco por app ficam no
-          aparelho. As consultas DNS permitidas vão para o resolvedor público da
+          aparelho. As contagens DNS zeram a cada nova sessão e o app não guarda
+          os domínios consultados. As consultas permitidas vão para o resolvedor público da
           Cloudflare; ele não recebe o texto das notificações.</p>
         </article>
         <article class="card">
           <h3>Código aberto e auditável</h3>
           <p>Licença MIT, zero dependências externas além do Android e da biblioteca
-          padrão do Kotlin. Qualquer pessoa pode ler o código, compilar e conferir
-          que o app faz só o que diz fazer.</p>
+          padrão do Kotlin no APK. Você pode ler o código, compilar e conferir como
+          a proteção funciona. <a href="https://github.com/guardioesdaterra/vulcao-protege-plus/blob/main/docs/pesquisa-dns.md">Leia a pesquisa técnica.</a></p>
         </article>
       </div>
     </div>
