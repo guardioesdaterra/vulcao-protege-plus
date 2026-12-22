@@ -8,7 +8,8 @@ tool="$sdk/build-tools/34.0.0"
 jar="$sdk/platforms/android-34/android.jar"
 probe=$(mktemp -d)
 export PATH="$sdk/platform-tools:$PATH"
-mkdir -p "$dist" "$probe/classes" "$probe/dex"
+export ANDROID_AVD_HOME="$probe/avd"
+mkdir -p "$dist" "$probe/classes" "$probe/dex" "$ANDROID_AVD_HOME"
 emulator_pid=''
 trap 'if [ -n "$emulator_pid" ]; then kill "$emulator_pid" 2>/tmp/protege-emu-cleanup.log || true; fi; rm -rf "$probe"' EXIT
 shopt -s nullglob
@@ -24,16 +25,20 @@ else
 fi
 (set +o pipefail; yes | "$command_tools/sdkmanager" --sdk_root="$sdk" --licenses)
 "$command_tools/sdkmanager" --sdk_root="$sdk" 'platform-tools' 'emulator' 'platforms;android-34' 'build-tools;34.0.0' 'system-images;android-28;default;x86'
-printf 'no\n' | "$command_tools/avdmanager" create avd --name protege-smoke --package 'system-images;android-28;default;x86' --force
+"$command_tools/avdmanager" create avd --name protege-smoke --package 'system-images;android-28;default;x86' --device pixel_2 --path "$ANDROID_AVD_HOME/protege-smoke.avd" --force
+ls -l "$ANDROID_AVD_HOME"
+test -s "$ANDROID_AVD_HOME/protege-smoke.ini"
+"$sdk/emulator/emulator" -list-avds | grep -Fx protege-smoke
+adb start-server
 "$sdk/emulator/emulator" -avd protege-smoke -accel on -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim -no-metrics -cores 2 -memory 1050 > "$dist/emulator.log" 2>&1 &
 emulator_pid=$!
-adb start-server
-timeout 180 adb wait-for-device
-for i in $(seq 1 90); do
-    if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi
+booted=0
+for i in $(seq 1 100); do
+    if ! kill -0 "$emulator_pid"; then tail -25 "$dist/emulator.log"; exit 1; fi
+    if adb devices | grep -qE '^emulator-[0-9]+[[:space:]]+device$' && [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then booted=1; break; fi
     sleep 2
 done
-[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]
+if [ "$booted" != 1 ]; then tail -25 "$dist/emulator.log"; exit 1; fi
 adb shell input keyevent 82
 adb shell wm size 720x1440
 adb shell wm density 300
