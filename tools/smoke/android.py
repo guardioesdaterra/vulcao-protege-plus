@@ -24,6 +24,13 @@ def visible(needle):
     return any(needle in node.get('text', '') for node in nodes())
 
 
+def blocked_count():
+    for n in nodes():
+        found = re.search(r'(\d+) bloqueadas', n.get('text', ''))
+        if found: return int(found.group(1))
+    return None
+
+
 def wait(test, explanation):
     for _ in range(12):
         if test():
@@ -86,7 +93,7 @@ assert probe('ads.doubleclick.net') == (3,0)
 assert probe('google-analytics.com') == (3,0)
 example = probe('example.org')
 assert example[0] in (0,2) and (example[0] != 0 or example[1] > 0)
-wait(lambda: visible('bloqueadas'), 'Contador DNS inicial ausente')
+wait(lambda: (blocked_count() or 0) >= 2, 'O contador não refletiu os dois bloqueios')
 snap('02-ligado')
 time.sleep(.6)
 snap('02b-ligado-movimento')

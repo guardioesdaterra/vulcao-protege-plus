@@ -9,10 +9,24 @@ jar="$sdk/platforms/android-34/android.jar"
 probe=$(mktemp -d)
 export PATH="$sdk/platform-tools:$PATH"
 mkdir -p "$dist" "$probe/classes" "$probe/dex"
-trap 'adb emu kill || true; rm -rf "$probe"' EXIT
-sdkmanager 'platform-tools' 'emulator' 'platforms;android-34' 'build-tools;34.0.0' 'system-images;android-28;default;x86'
-printf 'no\n' | avdmanager create avd --name protege-smoke --package 'system-images;android-28;default;x86' --force
+emulator_pid=''
+trap 'if [ -n "$emulator_pid" ]; then kill "$emulator_pid" 2>/tmp/protege-emu-cleanup.log || true; fi; rm -rf "$probe"' EXIT
+shopt -s nullglob
+managers=("$sdk"/cmdline-tools/*/bin/sdkmanager)
+if [ -x "$sdk/cmdline-tools/latest/bin/sdkmanager" ]; then
+    command_tools="$sdk/cmdline-tools/latest/bin"
+elif [ "${#managers[@]}" -gt 0 ]; then
+    command_tools=$(dirname "${managers[-1]}")
+else
+    curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11479570_latest.zip -o "$probe/commandline.zip"
+    (cd "$probe"; echo '2e1a11866ce7146dee1456152ff64d6c8158b2c0  commandline.zip' | sha1sum -c; unzip -q commandline.zip)
+    command_tools="$probe/cmdline-tools/bin"
+fi
+(set +o pipefail; yes | "$command_tools/sdkmanager" --sdk_root="$sdk" --licenses)
+"$command_tools/sdkmanager" --sdk_root="$sdk" 'platform-tools' 'emulator' 'platforms;android-34' 'build-tools;34.0.0' 'system-images;android-28;default;x86'
+printf 'no\n' | "$command_tools/avdmanager" create avd --name protege-smoke --package 'system-images;android-28;default;x86' --force
 "$sdk/emulator/emulator" -avd protege-smoke -accel on -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim -no-metrics -cores 2 -memory 1050 > "$dist/emulator.log" 2>&1 &
+emulator_pid=$!
 adb start-server
 timeout 180 adb wait-for-device
 for i in $(seq 1 90); do
