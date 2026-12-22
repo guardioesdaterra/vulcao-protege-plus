@@ -23,8 +23,7 @@ else
     (cd "$probe"; echo '2e1a11866ce7146dee1456152ff64d6c8158b2c0  commandline.zip' | sha1sum -c; unzip -q commandline.zip)
     command_tools="$probe/cmdline-tools/bin"
 fi
-(set +o pipefail; yes | "$command_tools/sdkmanager" --sdk_root="$sdk" --licenses)
-"$command_tools/sdkmanager" --sdk_root="$sdk" 'platform-tools' 'emulator' 'platforms;android-34' 'build-tools;34.0.0' 'system-images;android-28;default;x86'
+"$command_tools/sdkmanager" --sdk_root="$sdk" 'platform-tools' 'emulator' 'platforms;android-34' 'build-tools;34.0.0' 'system-images;android-28;default;x86' < /dev/null
 "$command_tools/avdmanager" create avd --name protege-smoke --package 'system-images;android-28;default;x86' --device pixel_2 --path "$ANDROID_AVD_HOME/protege-smoke.avd" --force
 ls -l "$ANDROID_AVD_HOME"
 test -s "$ANDROID_AVD_HOME/protege-smoke.ini"
@@ -50,7 +49,10 @@ adb install -r "$apk"
     "$tool/aapt" package -f -M "$src/AndroidManifest.xml" -I "$jar" -F unsigned.apk
     zip -q -j unsigned.apk dex/classes.dex
     "$tool/zipalign" -f 4 unsigned.apk aligned.apk
-    "$tool/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android --out probe.apk aligned.apk
+    # Certificado descartável para o app de teste, sem relação com a assinatura do Protege+.
+    keytool -genkeypair -keystore probe.p12 -storetype PKCS12 -storepass android -keypass android \
+        -alias probe -keyalg RSA -keysize 2048 -validity 2 -dname 'CN=DNS Smoke Test' -noprompt
+    "$tool/apksigner" sign --ks probe.p12 --ks-pass pass:android --out probe.apk aligned.apk
     adb install -r probe.apk
 )
 python3 "$src/android.py" "$dist"
