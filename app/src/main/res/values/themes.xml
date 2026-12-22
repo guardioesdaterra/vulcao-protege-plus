@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Tema da plataforma, sem AndroidX: contraste alto e fonte grande
-         são definidos na própria tela (MainActivity). -->
-    <style name="Theme.VulcaoProtege" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">#FFF8E7</item>
-        <item name="android:colorAccent">#B33A1F</item>
-        <item name="android:statusBarColor">#7A1F12</item>
+    <style name="Theme.VulcaoProtege" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#000000</item>
+        <item name="android:colorAccent">#FF9158</item>
+        <item name="android:statusBarColor">#000000</item>
+        <item name="android:navigationBarColor">#000000</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

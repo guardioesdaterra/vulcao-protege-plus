@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VULCÃO PROTEGE+ — menos anúncios, menos golpes no Android</title>
-<meta name="description" content="App Android gratuito e de código aberto que bloqueia anúncios e rastreadores por DNS local, monitora apps instalados e alerta sobre notificações de golpe. Pensado para idosos e famílias.">
+<meta name="description" content="App Android gratuito e de código aberto. Filtra domínios de anúncios e avisa sobre sinais de golpe em notificações, com sua permissão.">
 <meta name="theme-color" content="#000000">
 <style>
   :root{
@@ -77,6 +77,67 @@
   footer{border-top:2px solid var(--orange);padding:2.2rem 0 3rem;color:var(--muted);background:#000}
   footer .brand{font-size:1rem}
   @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  :root{color-scheme:dark;--orange:#ff985f;--orange2:#ffba92;--line:#302924;--muted:#cfcbc7;--max:1170px}
+  header{border-bottom:1px solid #2b2521}
+  .top{min-height:73px;padding:12px 0}
+  .brand{display:inline-flex;align-items:center;gap:.42em;min-height:44px;letter-spacing:.08em;font-size:.88rem}
+  .brand .plus{margin-left:-.4em}
+  .brand svg{width:25px;height:19px;margin-right:.25rem;flex-shrink:0}
+  nav{gap:0 1.15rem}
+  nav a{display:flex;min-height:44px;align-items:center;font-size:.88rem}
+  .hero{position:relative;padding:clamp(2.9rem,7vw,6.3rem) 0 clamp(2.8rem,6vw,5.2rem);background:#000;border-bottom:1px solid #261c16}
+  .hero-grid{display:grid;grid-template-columns:1.12fr .88fr;align-items:center;gap:clamp(1.5rem,5vw,4.75rem)}
+  .hero-copy{min-width:0}
+  .kicker{display:flex;align-items:center;gap:10px;margin:0;color:#eac3ad;border:0;padding:0;font-size:.72rem;letter-spacing:.16em;font-weight:750}
+  .kicker span{width:8px;height:8px;border-radius:100%;background:#ff985f}
+  .hero h1{font-size:clamp(2.25rem,5vw,4.4rem);line-height:.99;margin:1.2rem 0 1.35rem;letter-spacing:-.067em;font-weight:850}
+  .hero .lead{font-size:clamp(1.02rem,1.65vw,1.23rem);line-height:1.58;margin-bottom:1.65rem;max-width:33rem}
+  .cta{gap:.65rem}
+  .hero .btn,.install-action{display:inline-flex;align-items:center;justify-content:center;gap:.65rem;min-height:49px;border-radius:7px;font-size:.93rem;padding:.63rem 1.04rem;border-width:1px}
+  .hero .btn-ghost{border-color:#59483c;color:#f1e5df}
+  .hero .btn-ghost:hover{border-color:#ffba92}
+  .hero-meta{font-size:.8rem;color:#bfb4ad;margin:1.05rem 0 0}
+  .hero-meta span{display:inline-block;margin:0 .22rem;color:#ff985f}
+  .hero-art{min-width:0;margin:0;border:1px solid #3f2a20;border-radius:13px;padding:1rem 1.08rem 0;background:#100905 radial-gradient(ellipse at 50% 56%,#2f1308 0%,transparent 70%);overflow:hidden}
+  .hero-art figcaption{display:flex;justify-content:space-between;gap:8px;align-items:center;color:#e9bd9f;font-size:.63rem;font-weight:700;letter-spacing:.14em}
+  .hero-art figcaption span:last-child{color:#be9d87;font-size:.59rem;letter-spacing:.09em}
+  .mountain{width:100%;display:block;margin:.4rem 0 .12rem;overflow:visible}
+  .mountain ellipse{fill:none;stroke:#78472e;stroke-width:1}
+  .mountain .orange-line{fill:none;stroke:#815031;stroke-width:1}
+  .mountain .rock{fill:#74381f}
+  .mountain .shade{fill:#4b2418}
+  .mountain .lava,.mountain .particles{fill:#ff985f}
+  .mountain .particles{animation:embers 3.5s ease-in-out infinite;transform-origin:center}
+  @keyframes embers{50%{transform:translateY(-6px);opacity:.58}}
+  .art-states{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #4b2c1f}
+  .art-states div{display:flex;gap:9px;padding:.68rem 0;color:#f6e8df;font-weight:700;font-size:.81rem;line-height:1.36}
+  .art-states div:last-child{border-left:1px solid #4b2c1f;padding-left:.8rem}
+  .art-states i{width:8px;height:8px;flex:0 0 8px;border-radius:100%;background:#ff985f;margin-top:.26rem}
+  .art-states div:last-child i{background:#99908a}
+  .art-states small{display:block;color:#c7b4a9;font-size:.69rem;font-weight:500}
+  .quick-guide{padding:2.8rem 0;border-top:1px solid #2b2521;border-bottom:1px solid #2b2521}
+  .quick-guide .guide-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.1rem 2rem;margin:1.15rem 0 0}
+  .quick-guide article{border-top:1px solid #4b2c1f;padding-top:.85rem}
+  .quick-guide h3{font-size:1.1rem;margin:0 0 .35rem}
+  .quick-guide p{color:var(--muted);margin:.4rem 0;font-size:1rem;max-width:55ch}
+  @media(max-width:780px){
+    .hero-grid{grid-template-columns:1fr;gap:1.65rem}
+    .hero h1{font-size:clamp(2.25rem,10vw,4rem)}
+    .hero-art{max-width:33rem}
+    .top{gap:.1rem 1rem;padding:.3rem 0}
+    nav{column-gap:.85rem}
+  }
+  @media(max-width:420px){
+    .wrap{padding:0 1rem}
+    nav{column-gap:.65rem}
+    nav a{font-size:.77rem}
+    .hero .cta{align-items:stretch;gap:.5rem}
+    .hero .btn{padding-inline:.62rem;font-size:.82rem}
+    .hero-art{padding:.8rem .75rem 0}
+    .quick-guide .guide-row{grid-template-columns:1fr}
+    .cols{grid-template-columns:1fr}
+  }
+  @media (prefers-reduced-motion:reduce){.mountain .particles{animation:none}}
 </style>
 </head>
 <body>
@@ -84,7 +145,7 @@
 
 <header>
   <div class="wrap top">
-    <a class="brand" href="./">VULCÃO PROTEGE<span class="plus">+</span></a>
+    <a class="brand" href="./"><svg viewBox="0 0 28 20" aria-hidden="true"><path fill="#ff985f" d="M0 19 9 8l4 1 4-2 11 12zM13 1h2v4h-2z"/></svg>VULCÃO PROTEGE<span class="plus">+</span></a>
     <nav aria-label="Seções da página">
       <a href="#recursos">Recursos</a>
       <a href="#como-funciona">Como funciona</a>
@@ -95,33 +156,49 @@
 </header>
 
 <main id="conteudo">
-  <div class="hero">
-    <div class="wrap">
-      <span class="kicker">Gratuito · Código aberto · Sem rastreadores</span>
-      <h1>Menos anúncios.<br>Menos golpes.<br><span class="accent">Mais tranquilidade.</span></h1>
-      <p class="lead">O <strong>VULCÃO PROTEGE+</strong> é um app Android que bloqueia
-      anúncios e rastreadores em aplicativos e navegadores, vigia apps recém-instalados
-      e avisa quando uma notificação parece golpe — em português simples, com fonte
-      grande, pensado para idosos e para quem cuida deles.</p>
-      <div class="cta">
-        <a class="btn btn-primary" href="#instalar">Como instalar</a>
-        <a class="btn btn-ghost" href="#limites">Limites honestos</a>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="kicker"><span></span> APP PARA ANDROID · CÓDIGO ABERTO</p>
+        <h1 id="hero-title">Menos anúncios.<br><span class="accent">Mais cuidado.</span></h1>
+        <p class="lead">O Vulcão Protege+ filtra domínios de anúncios e avisa quando uma notificação tem sinais de golpe. Você escolhe o que ligar e vê o que está funcionando.</p>
+        <div class="cta">
+          <a class="btn btn-primary" href="#instalar">Instalar no Android <span aria-hidden="true">↓</span></a>
+          <a class="btn btn-ghost" href="#testar">Ver como testar</a>
+        </div>
+        <p class="hero-meta">Android 8 ou mais recente <span aria-hidden="true">·</span> Gratuito <span aria-hidden="true">·</span> Versão de teste</p>
       </div>
-      <p class="note">Sem conta, servidor do app ou coleta de métricas. A análise roda no celular.
-      Nenhum app sem root bloqueia 100% dos anúncios — aqui a gente promete esforço
-      máximo, não milagre.</p>
+      <figure class="hero-art" aria-labelledby="hero-preview">
+        <figcaption id="hero-preview"><span>O VULCÃO NO APP</span><span>ILUSTRAÇÃO</span></figcaption>
+        <svg class="mountain" viewBox="0 0 440 262" aria-hidden="true" focusable="false">
+          <defs><pattern id="grain" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="1.4" cy="2" r=".65" fill="#ffe1bb" opacity=".22"/></pattern></defs>
+          <circle class="orange-line" cx="220" cy="111" r="72"/>
+          <circle class="orange-line" cx="220" cy="111" r="95" opacity=".55"/>
+          <circle class="orange-line" cx="220" cy="111" r="116" opacity=".3"/>
+          <path d="M220 6v14m0 184v14M108 111h14m196 0h14" stroke="#875638" stroke-width="1" fill="none"/>
+          <ellipse cx="220" cy="217" rx="185" ry="24"/><ellipse cx="220" cy="217" rx="200" ry="33"/><ellipse cx="220" cy="217" rx="217" ry="42"/>
+          <g class="particles">
+            <circle cx="198" cy="84" r="2"/><circle cx="221" cy="65" r="3.25"/><circle cx="245" cy="74" r="2.5"/><circle cx="230" cy="39" r="1.9"/><circle cx="209" cy="49" r="1.2"/><circle cx="219" cy="90" r="2"/>
+          </g>
+          <path class="rock" d="M20 217l52-45 43-10 50-59 30-8 20 18 23 1 22-19 25 9 37 48 37 16 61 49z"/>
+          <path class="shade" d="M20 217l52-45 43-10 50-59 30-8-30 56 20 21-35 18 20 27zM260 95l25 9 37 48 37 16 61 49H312l-43-34 17-18z"/>
+          <path class="lava" d="M165 103l30-8 20 18 23 1 22-19 25 9 17 23-28-8-19 18-19-11-35 17-15-22-43 9z"/>
+          <path d="M20 217l52-45 43-10 50-59 30-8 20 18 23 1 22-19 25 9 37 48 37 16 61 49z" fill="url(#grain)"/>
+        </svg>
+        <div class="art-states"><div><i aria-hidden="true"></i><span>Ligado<small>Vulcão animado</small></span></div><div><i aria-hidden="true"></i><span>Desligado<small>Cinza e parado</small></span></div></div>
+      </figure>
     </div>
-  </div>
+  </section>
 
   <section id="recursos" aria-labelledby="titulo-recursos">
     <div class="wrap">
       <h2 id="titulo-recursos">O que ele <span class="accent">faz</span></h2>
-      <p class="sub">Quatro camadas de proteção trabalhando juntas, sem pedir
-      permissões invasivas: nada de acessibilidade, SMS, contatos ou localização.</p>
+      <p class="sub">O filtro e os alertas têm controles separados. O app não pede acesso a SMS,
+      contatos, localização ou ao serviço de acessibilidade.</p>
       <div class="grid">
         <article class="card">
           <div class="icon" aria-hidden="true">🛡️</div>
-          <h3>Bloqueio de anúncios no celular todo</h3>
+          <h3>Filtro de anúncios por DNS</h3>
           <p>Uma VPN <em>local</em>, dentro do aparelho, filtra as consultas DNS:
           domínio de anúncio ou rastreador é bloqueado; o resto passa normalmente.
           Vale para navegadores e para muitos apps. As consultas DNS permitidas vão,
@@ -156,15 +233,15 @@
   <section id="como-funciona" aria-labelledby="titulo-como">
     <div class="wrap">
       <h2 id="titulo-como">Como <span class="accent">funciona</span></h2>
-      <p class="sub">Dois toques para ligar. Depois, o combinado é simples:
+      <p class="sub">Ligue o que quiser usar e siga as permissões do Android. O combinado é simples:
       alerta vermelho = não clicar, chamar um familiar.</p>
       <ol class="steps">
         <li><strong>Ativar a proteção contra anúncios</strong> e aceitar a tela de
         consentimento de VPN do Android. É uma VPN local: o tráfego não sai para
         nenhum servidor do projeto.</li>
         <li><strong>Ativar o alerta de golpes</strong> e permitir o acesso a
-        notificações nas configurações. Sem essa permissão, o monitor anti-golpe
-        não enxerga as notificações.</li>
+        notificações nas configurações. No Android 13 ou mais recente, permita também
+        que o app mostre os próprios avisos.</li>
         <li><strong>Deixar o ícone na tela inicial</strong> e combinar com a pessoa:
         apareceu alerta, não clica em nada e liga para um familiar primeiro.</li>
       </ol>
@@ -172,6 +249,17 @@
         <p class="big">“Cuidado: isto pode ser golpe. Não clique. Pergunte a um familiar.”</p>
         <p>É esse o aviso que aparece quando uma notificação bate com os padrões
         de golpe. Simples de propósito: na hora do susto, ninguém lê manual.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="testar" class="quick-guide" aria-labelledby="titulo-teste">
+    <div class="wrap">
+      <h2 id="titulo-teste">Teste <span class="accent">você mesmo</span></h2>
+      <p>Abra <strong>Teste você mesmo</strong> no app. Os exemplos não exigem links, dados pessoais ou pagamentos.</p>
+      <div class="guide-row">
+        <article><h3>01 · Simule um aviso</h3><p>Rode o exemplo fictício de “celular com vírus”. Veja se a regra reconhece o risco e, se os avisos estiverem permitidos, procure o aviso <strong>TESTE</strong>. Isso não confirma a leitura de outros apps.</p></article>
+        <article><h3>02 · Confira o filtro</h3><p>Teste a lista DNS sem abrir sites. Depois ligue e desligue o filtro, comparando o estado no app com a VPN nas configurações do Android. Esses testes não medem quantos anúncios somem.</p></article>
       </div>
     </div>
   </section>
@@ -226,14 +314,18 @@
     <div class="wrap">
       <h2 id="titulo-instalar">Como <span class="accent">instalar</span></h2>
       <p class="sub">O GitHub Actions gera um APK universal de teste para Android
-      8 ou mais recente. Ele tem uma assinatura de depuração, não de loja.</p>
+      8 ou mais recente. Ele tem uma assinatura de depuração, não de loja.
+      Entre no GitHub para baixar o ZIP com o APK.</p>
+      <p><a class="btn btn-primary install-action" href="https://github.com/guardioesdaterra/vulcao-protege-plus/actions/workflows/android.yml">Abrir builds no GitHub</a></p>
       <ol class="steps">
         <li>No repositório do projeto no GitHub, abra a aba <strong>Actions</strong>
         e o fluxo <strong>“Android — APK universal”</strong>.</li>
         <li>Baixe o artefato <strong>vulcao-protege-plus-apk-universal</strong>
         (APK + soma SHA-256 para conferência).</li>
         <li>Instale <strong>pessoalmente</strong> no celular da pessoa, abra o app e
-        siga os dois passos de ativação. Teste antes no seu próprio celular.</li>
+        siga as opções de ativação. Teste antes no seu próprio celular. Se o Android
+        não aceitar a atualização por diferença de assinatura, desinstalar a versão
+        antiga remove as configurações e avaliações locais.</li>
       </ol>
       <p class="note">Instalar APK de fora da Play Store é justamente um vetor de
       golpe. Só instale builds cuja origem você conhece — para a avó, o ideal é

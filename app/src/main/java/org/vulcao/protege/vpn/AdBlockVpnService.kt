@@ -5,9 +5,12 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.net.VpnService
 import android.os.ParcelFileDescriptor
+import android.system.ErrnoException
+import android.system.Os
+import android.system.OsConstants
+import android.system.StructPollfd
 import org.vulcao.protege.MainActivity
 import org.vulcao.protege.monitor.Alerts
-import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.net.DatagramPacket
 import java.net.DatagramSocket
@@ -33,6 +36,7 @@ class AdBlockVpnService : VpnService() {
     @Volatile private var running = false
     private var tun: ParcelFileDescriptor? = null
     private var worker: Thread? = null
+    private val mainExecutorCompat = android.os.Handler(android.os.Looper.getMainLooper())
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
@@ -49,41 +53,51 @@ class AdBlockVpnService : VpnService() {
         startForeground(NOTIFICATION_ID, buildNotification())
 
         val filter = DnsFilter.load(this)
-        val descriptor = Builder()
-            .setSession("VULCÃO PROTEGE+")
-            .addAddress(TUN_ADDRESS, 32)
-            .addDnsServer(DNS_ADDRESS)
-            // Só o DNS entra no túnel; o resto da internet segue normal.
-            .addRoute(DNS_ADDRESS, 32)
-            .setMtu(MTU)
-            .establish()
+        val descriptor = runCatching {
+            Builder()
+                .setSession("VULCÃO PROTEGE+")
+                .addAddress(TUN_ADDRESS, 32)
+                .addDnsServer(DNS_ADDRESS)
+                .addRoute(DNS_ADDRESS, 32)
+                .setMtu(MTU)
+                .establish()
+        }.getOrNull()
 
         if (descriptor == null) {
-            // Sem consentimento ou outra VPN ativa: não fingir que protege.
-            stopSelf()
+            stopProtection()
             return
         }
         tun = descriptor
         running = true
+        isTunnelActive = true
         worker = thread(name = "vulcao-dns", isDaemon = true) { packetLoop(descriptor, filter) }
     }
 
     private fun packetLoop(descriptor: ParcelFileDescriptor, filter: DnsFilter) {
-        val input = FileInputStream(descriptor.fileDescriptor)
-        val output = FileOutputStream(descriptor.fileDescriptor)
-        val buffer = ByteArray(MTU)
-        while (running) {
-            val length = try {
-                input.read(buffer)
-            } catch (e: Exception) {
-                break
+        try {
+            val fd = descriptor.fileDescriptor
+            val output = FileOutputStream(fd)
+            val poll = StructPollfd().apply { this.fd = fd; events = OsConstants.POLLIN.toShort() }
+            val buffer = ByteArray(MTU)
+            while (running) {
+                if (Os.poll(arrayOf(poll), 300) <= 0) continue
+                if (poll.revents.toInt() and OsConstants.POLLIN == 0 || !running) break
+                val length = try { Os.read(fd, buffer, 0, buffer.size) } catch (e: ErrnoException) {
+                    if (e.errno == OsConstants.EAGAIN || e.errno == OsConstants.EINTR) continue
+                    throw e
+                }
+                if (length <= 0) break
+                val packet = buffer.copyOf(length)
+                thread(isDaemon = true) {
+                    runCatching { handlePacket(packet, filter, output) }
+                }
             }
-            if (length <= 0) continue
-            // Cada consulta é tratada fora do loop para não travar as outras.
-            val packet = buffer.copyOf(length)
-            thread(isDaemon = true) {
-                runCatching { handlePacket(packet, filter, output) }
-            }
+        } catch (_: ErrnoException) {
+            // Fechamento normal ou perda do túnel.
+        } catch (_: java.io.InterruptedIOException) {
+            // Fechamento solicitado pelo app.
+        } finally {
+            mainExecutorCompat.post { if (tun === descriptor) stopProtection() }
         }
     }
 
@@ -181,8 +195,8 @@ class AdBlockVpnService : VpnService() {
         )
         return Notification.Builder(this, Alerts.CHANNEL_VPN)
             .setSmallIcon(android.R.drawable.ic_lock_lock)
-            .setContentTitle("VULCÃO PROTEGE+ está protegendo")
-            .setContentText("Bloqueando anúncios e rastreadores neste celular.")
+            .setContentTitle("Filtro DNS do Vulcão Protege+")
+            .setContentText("Toque para ver o estado do filtro.")
             .setContentIntent(pending)
             .setOngoing(true)
             .build()
@@ -190,6 +204,7 @@ class AdBlockVpnService : VpnService() {
 
     private fun stopProtection() {
         running = false
+        isTunnelActive = false
         worker?.interrupt()
         runCatching { tun?.close() }
         tun = null
@@ -205,11 +220,15 @@ class AdBlockVpnService : VpnService() {
 
     override fun onDestroy() {
         running = false
+        isTunnelActive = false
         runCatching { tun?.close() }
         super.onDestroy()
     }
 
     companion object {
+        @Volatile var isTunnelActive = false
+            private set
+
         const val ACTION_STOP = "org.vulcao.protege.PARAR_PROTECAO"
         private const val NOTIFICATION_ID = 1
         private const val MTU = 1500

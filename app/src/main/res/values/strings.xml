@@ -4,4 +4,5 @@
     <string name="listener_label">VULCÃO PROTEGE+ — alerta de golpes</string>
     <string name="vpn_channel_name">Proteção contra anúncios</string>
     <string name="alert_channel_name">Alertas de golpe e instalação</string>
+    <string name="guide_toggle">%1$s  %2$s</string>
 </resources>

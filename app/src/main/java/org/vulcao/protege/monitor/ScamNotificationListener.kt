@@ -15,6 +15,26 @@ import org.vulcao.protege.risk.RiskStore
  */
 class ScamNotificationListener : NotificationListenerService() {
 
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        connected = true
+    }
+
+    override fun onListenerDisconnected() {
+        connected = false
+        super.onListenerDisconnected()
+    }
+
+    override fun onDestroy() {
+        connected = false
+        super.onDestroy()
+    }
+
+    companion object {
+        @Volatile var connected = false
+            private set
+    }
+
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         val pkg = sbn.packageName ?: return
         if (pkg == packageName) return // não analisar os próprios alertas
